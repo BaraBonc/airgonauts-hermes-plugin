@@ -14,6 +14,7 @@ import urllib.request
 from typing import Any
 
 KEY_HEADER = "x-operator-key"
+DROID_KEY_HEADER = "x-droid-key"
 PROTOCOL_VERSION = "2025-06-18"
 MAX_RESPONSE_BYTES = 256 * 1024
 CLIENT_INFO = {"name": "airgonauts-hermes-plugin", "version": "0.1.0"}
@@ -59,9 +60,10 @@ def _redact(text: str, key: str) -> str:
 
 
 class McpClient:
-    def __init__(self, url: str, key: str, timeout: float = 20.0):
+    def __init__(self, url: str, key: str, timeout: float = 20.0, *, key_header: str = KEY_HEADER):
         self.url = validate_url(url)
         self._key = key
+        self._key_header = key_header
         self.timeout = timeout
         self._next_id = 0
         self._initialised = False
@@ -76,7 +78,7 @@ class McpClient:
             headers={
                 "Content-Type": "application/json",
                 "Accept": "application/json",
-                KEY_HEADER: self._key,
+                self._key_header: self._key,
                 "MCP-Protocol-Version": PROTOCOL_VERSION,
                 "User-Agent": "airgonauts-hermes-plugin/0.1.0",
             },
@@ -138,11 +140,11 @@ class McpClient:
         tools = result.get("tools") if isinstance(result, dict) else None
         return [t for t in (tools or []) if isinstance(t, dict)]
 
-    def call_tool(self, name: str) -> dict[str, Any]:
-        """Call a no-argument tool. Returns ``{"is_error": bool, "payload": dict}``."""
+    def call_tool(self, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Call a door tool with optional arguments. Returns ``{"is_error": bool, "payload": dict}``."""
         if not self._initialised:
             self.initialise()
-        result = self._rpc("tools/call", {"name": name, "arguments": {}})
+        result = self._rpc("tools/call", {"name": name, "arguments": {} if arguments is None else arguments})
         if not isinstance(result, dict):
             raise McpError("Malformed tools/call result.")
         payload = result.get("structuredContent")

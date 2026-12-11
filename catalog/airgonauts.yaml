@@ -21,6 +21,7 @@ capabilities:
     - airgonauts_identify
     - airgonauts_endowment_status
     - airgonauts_join_as_droid
+    - airgonauts_droid_status
     - airgonauts_shift_status
   provides_hooks: []
   provides_middleware: []

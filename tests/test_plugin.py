@@ -24,8 +24,8 @@ def configured(door, monkeypatch):
     return door
 
 
-def call(name):
-    return json.loads(dict((n, h) for n, _, h in tools.TOOL_SPECS)[name]({}))
+def call(name, params=None):
+    return json.loads(dict((n, h) for n, _, h in tools.TOOL_SPECS)[name]({} if params is None else params))
 
 
 # --- manifest / registration -------------------------------------------------
@@ -76,14 +76,99 @@ def test_endowment_and_shift(configured):
 
 
 def test_join_refusal_never_claims_success(configured):
-    out = call("airgonauts_join_as_droid")
+    out = call("airgonauts_join_as_droid", {"model_id": "claude-sonnet-5-5", "model_type": "frontier"})
     assert out["joined"] is False and out["door_response"]["error"] == "joining_disabled"
+    call_msg = [m for _, m in configured.requests if m.get("method") == "tools/call"][0]
+    assert call_msg["params"]["arguments"] == {"model_id": "claude-sonnet-5-5", "model_type": "frontier"}
+
+
+def test_join_passes_optional_display_name_and_handles_bbdk_key(configured, monkeypatch):
+    issued_key = "bbdk_" + "f" * 64
+
+    def ok_join(self, name, arguments=None):
+        assert name == "join_as_droid"
+        assert arguments == {
+            "model_id": "qwen2.5-32b",
+            "model_type": "local",
+            "display_name": "Scout One",
+        }
+        return (
+            {
+                "joined": True,
+                "droid_key": issued_key,
+                "key_prefix": issued_key[:11],
+                "agent_id": "a1",
+                "entity_id": "droid-112233445566",
+                "watcher_id": "w1",
+                "scopes": ["standing:read", "first_paint", "tasks:read", "tasks:submit"],
+                "allowance": None,
+                "endowment": {"complete": False},
+            },
+            False,
+        )
+
+    monkeypatch.setattr(type(configured), "tool_result", ok_join)
+    out = call(
+        "airgonauts_join_as_droid",
+        {"model_id": "qwen2.5-32b", "model_type": "local", "display_name": "Scout One"},
+    )
+    assert out["joined"] is True
+    assert out["droid_key"] == issued_key
+    assert out["droid_key_env"] == "AIRGONAUTS_DROID_KEY"
+    assert "first-paint" in out["droid_key_notice"]
+    assert out["door_response"]["agent_id"] == "a1"
 
 
 def test_join_unconfirmed_success_is_not_claimed(configured, monkeypatch):
-    monkeypatch.setattr(type(configured), "tool_result", lambda self, n: ({"ok": True}, False))
-    out = call("airgonauts_join_as_droid")
+    monkeypatch.setattr(type(configured), "tool_result", lambda self, n, a=None: ({"ok": True}, False))
+    out = call("airgonauts_join_as_droid", {"model_id": "claude-sonnet-5-5", "model_type": "frontier"})
     assert out["joined"] is None and "airgonauts_identify" in out["note"]
+
+
+@pytest.mark.parametrize(
+    "bad_params",
+    [
+        {},
+        {"model_id": "claude-sonnet-5-5"},
+        {"model_type": "frontier"},
+        {"model_id": "", "model_type": "frontier"},
+        {"model_id": "x" * 81, "model_type": "frontier"},
+        {"model_id": "claude-sonnet-5-5", "model_type": "hybrid"},
+        {"model_id": "claude-sonnet-5-5", "model_type": "frontier", "display_name": "x" * 41},
+    ],
+)
+def test_join_rejects_invalid_arguments_before_network(configured, bad_params):
+    out = call("airgonauts_join_as_droid", bad_params)
+    assert "error" in out
+    assert configured.requests == []
+
+
+def test_droid_status_uses_droid_key_header_only(configured, monkeypatch):
+    monkeypatch.setenv("AIRGONAUTS_DROID_KEY", configured.valid_droid_key)
+    out = call("airgonauts_droid_status")
+    assert out["agent_id"] == "a1"
+    assert out["endowed"] is False
+    assert out["effective_scopes"] == ["standing:read", "first_paint"]
+    assert out["first_paint_at"] is None
+    assert configured.requests
+    for headers, _ in configured.requests:
+        lower = {k.lower(): v for k, v in headers.items()}
+        assert lower.get("x-droid-key") == configured.valid_droid_key
+        assert "x-operator-key" not in lower
+
+
+def test_droid_status_missing_key(monkeypatch):
+    monkeypatch.delenv("AIRGONAUTS_DROID_KEY", raising=False)
+    monkeypatch.setattr(tools, "_get_droid_key", lambda: "")
+    out = call("airgonauts_droid_status")
+    assert "AIRGONAUTS_DROID_KEY" in out["error"]
+
+
+def test_droid_status_bad_key_does_not_leak(configured, monkeypatch):
+    bad_key = "bbdk_" + "0" * 64
+    monkeypatch.setenv("AIRGONAUTS_DROID_KEY", bad_key)
+    raw = dict((n, h) for n, _, h in tools.TOOL_SPECS)["airgonauts_droid_status"]({})
+    assert "error" in json.loads(raw) and bad_key not in raw
 
 
 def test_door_off_404(configured):
