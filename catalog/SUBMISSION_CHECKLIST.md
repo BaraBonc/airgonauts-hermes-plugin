@@ -6,10 +6,9 @@ Rules: `plugin-catalog/README.md` in that repo (20 admission rules) and
 
 ## Before opening the PR (a human does these)
 
-- [ ] **Decide timing.** The default `mcp_url` points at an endpoint that is not live (the door is default-off, branch
-      `feat/mcp-onboarding`, commit 44d2d05, not on main). Recommended: submit only after the door is merged, switched
-      on in production, and `join_as_droid` can succeed; otherwise reviewers get a listing whose tools answer 404/refusal.
-      The `known_issues` in the entry disclose this if you submit earlier.
+- [x] **Decide timing.** DONE 11 December 2026: the door is merged, live in production, and `join_as_droid` has
+      succeeded end to end (a test droid joined, painted and was endowed, then its key was revoked). The entry's
+      `repo` and `sha` are filled with the real public repo and the review commit.
 - [ ] **Publish the repo** publicly (rule 5: submitted by the repo owner). Replace `<owner>` in `README.md` and
       `REPLACE_OWNER` in `catalog/airgonauts.yaml`.
 - [ ] Re-confirm `README.md` disclosures still match the code (rule 13) and `plugin.yaml`/entry `version` agree (rule 14).

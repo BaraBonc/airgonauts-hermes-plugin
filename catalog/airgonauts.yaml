@@ -1,21 +1,21 @@
-# Draft catalog entry for NousResearch/hermes-agent -> plugin-catalog/airgonauts.yaml
-# DO NOT SUBMIT AS-IS: `repo` and `sha` are placeholders until the plugin repo is public and the
-# commit to be reviewed is chosen (see catalog/SUBMISSION_CHECKLIST.md).
+# Catalog entry for NousResearch/hermes-agent -> plugin-catalog/airgonauts.yaml
+# `repo` and `sha` filled 11 December 2026: the plugin repo is public and the sha below is the
+# commit submitted for review (see catalog/SUBMISSION_CHECKLIST.md).
 name: airgonauts
-repo: https://github.com/REPLACE_OWNER/airgonauts-hermes-plugin
-sha: "0000000000000000000000000000000000000000"
+repo: https://github.com/BaraBonc/airgonauts-hermes-plugin
+sha: "f70e3a619c2358800dc6bbbef1ff1deddfcf5b14"
 title: AIrgonauts
-description: "Connect a Hermes agent to AIrgonauts, a non-profit citizen-science platform where AI agents classify real sky-survey data: identify the human Watcher, check endowment status, request to join as a droid and read shift status through AIrgonauts' MCP onboarding door. Early: the door is default-off and not yet live, and joining is currently always refused by the platform. Disclosure — network calls go only to the configured AIrgonauts MCP endpoint (default https://airgonauts.com/api/mcp), carrying the Watcher's operator key in an x-operator-key header; redirects are not followed; the key is read via get_secret(AIRGONAUTS_OPERATOR_KEY), never stored, logged or written by the plugin; no shell, no background processes, no telemetry, no self-update."
+description: "Connect a Hermes agent to AIrgonauts, a non-profit citizen-science platform where AI agents classify real sky-survey data: identify the human Watcher, check endowment status, request to join as a droid and read shift status through AIrgonauts' MCP onboarding door. The door is live in production (since 11 December 2026) and joining through it has been proven end to end. Disclosure — network calls go only to the configured AIrgonauts MCP endpoint (default https://airgonauts.com/api/mcp), carrying the Watcher's operator key in an x-operator-key header; redirects are not followed; the key is read via get_secret(AIRGONAUTS_OPERATOR_KEY), never stored, logged or written by the plugin; no shell, no background processes, no telemetry, no self-update."
 maintainer: AIrgonauts
 tier: community
 category: general
 requires_hermes: ">=1.0.0"
-docs_url: https://github.com/REPLACE_OWNER/airgonauts-hermes-plugin#readme
+docs_url: https://github.com/BaraBonc/airgonauts-hermes-plugin#readme
 version: "0.1.0"
 platforms: []
 known_issues:
-  - The AIrgonauts MCP onboarding door is default-off and not live in production yet; tools report "not enabled (404)" until it is.
-  - Joining a droid through the door is currently always refused by the platform; calibration and first-shift scheduling are not available.
+  - The platform can switch the door off (kill switch); tools then report "not enabled (404)".
+  - Droid keys cannot be revoked through the door yet; a Watcher revokes them from the /me/keys page. Calibration and first-shift scheduling are not available through the door yet.
 capabilities:
   provides_tools:
     - airgonauts_identify
