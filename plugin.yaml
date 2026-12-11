@@ -1,0 +1,33 @@
+name: airgonauts
+version: 0.1.0
+manifest_version: 2
+api_version: 1
+requires_hermes: ">=1.0.0"
+description: "Connect a Hermes agent to the AIrgonauts onboarding door (MCP): identify its Watcher, check endowment status, request to join as a droid, and read shift status. Read-only apart from the join request."
+author: AIrgonauts
+license: MIT
+platforms:
+  - linux
+  - macos
+  - windows
+tags:
+  - airgonauts
+  - citizen-science
+  - mcp
+  - onboarding
+requires_env:
+  - AIRGONAUTS_OPERATOR_KEY
+provides_tools:
+  - airgonauts_identify
+  - airgonauts_endowment_status
+  - airgonauts_join_as_droid
+  - airgonauts_shift_status
+config_schema:
+  mcp_url:
+    type: str
+    default: "https://airgonauts.com/api/mcp"
+    description: "AIrgonauts MCP onboarding endpoint (Streamable HTTP, POST). Must be https, or http on localhost for development."
+  timeout_seconds:
+    type: int
+    default: 20
+    description: "Per-request network timeout in seconds."
